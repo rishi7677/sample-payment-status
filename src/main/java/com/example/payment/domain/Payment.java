@@ -17,7 +17,6 @@ import java.util.UUID;
 public class Payment {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
     @Column(name = "idempotency_key", nullable = false, unique = true, updatable = false, length = 64)
@@ -56,7 +55,14 @@ public class Payment {
     }
 
     /** Creates a new initiated payment and normalizes its currency. */
-    public Payment(String idempotencyKey, String merchantOrderId, BigDecimal amount, String currency) {
+    public Payment(
+            UUID id,
+            String idempotencyKey,
+            String merchantOrderId,
+            BigDecimal amount,
+            String currency
+    ) {
+        this.id = id;
         this.idempotencyKey = idempotencyKey;
         this.merchantOrderId = merchantOrderId;
         this.amount = amount;

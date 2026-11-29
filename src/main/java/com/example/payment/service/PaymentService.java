@@ -4,14 +4,15 @@ import com.example.payment.domain.PaymentStatus;
 import com.example.payment.dto.CreatePaymentRequest;
 import com.example.payment.dto.PaymentResponse;
 import com.example.payment.dto.UpdatePaymentStatusRequest;
+import java.util.concurrent.CompletableFuture;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
 public interface PaymentService {
 
-    /** Creates a payment or resolves an existing idempotent request. */
-    PaymentResponse createPayment(String idempotencyKey, CreatePaymentRequest request);
+    /** Publishes a create command and returns its deterministic payment identifier after broker acknowledgment. */
+    CompletableFuture<UUID> createPayment(String idempotencyKey, CreatePaymentRequest request);
 
     /** Retrieves a payment by identifier. */
     PaymentResponse getPayment(UUID id);
@@ -19,9 +20,9 @@ public interface PaymentService {
     /** Lists payments, optionally filtered by status. */
     Page<PaymentResponse> listPayments(PaymentStatus status, Pageable pageable);
 
-    /** Validates and applies a payment status transition. */
-    PaymentResponse updatePaymentStatus(UUID id, UpdatePaymentStatusRequest request);
+    /** Publishes a status-change command for asynchronous validation and persistence. */
+    CompletableFuture<UUID> updatePaymentStatus(UUID id, UpdatePaymentStatusRequest request);
 
-    /** Deletes an existing payment. */
-    void deletePayment(UUID id);
+    /** Publishes a delete command for asynchronous processing. */
+    CompletableFuture<UUID> deletePayment(UUID id);
 }

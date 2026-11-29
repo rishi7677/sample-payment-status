@@ -2,12 +2,14 @@ package com.example.payment.controller;
 
 import com.example.payment.domain.PaymentStatus;
 import com.example.payment.dto.CreatePaymentRequest;
+import com.example.payment.dto.PaymentAcceptedResponse;
 import com.example.payment.dto.PaymentResponse;
 import com.example.payment.dto.UpdatePaymentStatusRequest;
 import com.example.payment.service.PaymentService;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
@@ -26,14 +28,14 @@ public class PaymentController {
     }
 
     /**
-     * Creates a payment or returns the existing payment for the supplied idempotency key.
+     * Queues a payment creation command for asynchronous processing.
      *
      * @param idempotencyKey optional caller-provided key; a random key is generated when omitted
      * @param request validated payment details
-     * @return HTTP 201 with the created or previously existing payment
+     * @return HTTP 202 after Kafka acknowledges the command; the resource may not yet be readable
      */
     @PostMapping
-    public ResponseEntity<PaymentResponse> createPayment(
+    public CompletableFuture<ResponseEntity<PaymentAcceptedResponse>> createPayment(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
             @Valid @RequestBody CreatePaymentRequest request
     ) {
@@ -41,10 +43,8 @@ public class PaymentController {
                 ? idempotencyKey
                 : UUID.randomUUID().toString();
 
-        PaymentResponse response = paymentService.createPayment(resolvedKey, request);
-        return ResponseEntity
-                .created(URI.create("/api/v1/payments/" + response.id()))
-                .body(response);
+        return paymentService.createPayment(resolvedKey, request)
+                .thenApply(paymentId -> accepted(paymentId, "Payment creation accepted for processing"));
     }
 
     /**
@@ -74,29 +74,36 @@ public class PaymentController {
     }
 
     /**
-     * Applies a provider or workflow status update to a payment.
+     * Queues a provider or workflow status update for asynchronous processing.
      *
      * @param id payment identifier
      * @param request validated target status and optional provider details
-     * @return the updated payment
+     * @return HTTP 202 after Kafka acknowledges the command
      */
     @PatchMapping("/{id}/status")
-    public ResponseEntity<PaymentResponse> updateStatus(
+    public CompletableFuture<ResponseEntity<PaymentAcceptedResponse>> updateStatus(
             @PathVariable UUID id,
             @Valid @RequestBody UpdatePaymentStatusRequest request
     ) {
-        return ResponseEntity.ok(paymentService.updatePaymentStatus(id, request));
+        return paymentService.updatePaymentStatus(id, request)
+                .thenApply(paymentId -> accepted(paymentId, "Payment status update accepted for processing"));
     }
 
     /**
      * Deletes a payment.
      *
      * @param id payment identifier
-     * @return HTTP 204 after successful deletion
+     * @return HTTP 202 after Kafka acknowledges the delete command
      */
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deletePayment(@PathVariable UUID id) {
-        paymentService.deletePayment(id);
-        return ResponseEntity.noContent().build();
+    public CompletableFuture<ResponseEntity<PaymentAcceptedResponse>> deletePayment(@PathVariable UUID id) {
+        return paymentService.deletePayment(id)
+                .thenApply(paymentId -> accepted(paymentId, "Payment deletion accepted for processing"));
+    }
+
+    private ResponseEntity<PaymentAcceptedResponse> accepted(UUID paymentId, String message) {
+        return ResponseEntity.accepted()
+                .location(URI.create("/api/v1/payments/" + paymentId))
+                .body(new PaymentAcceptedResponse(paymentId, "ACCEPTED", message));
     }
 }

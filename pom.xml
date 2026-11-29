@@ -31,7 +31,7 @@
 	</properties>
 
 	<dependencies>
-		<!-- Core Web, JPA, Redis, Cache, Kafka, Validation, Actuator -->
+		<!-- Core Web, JPA, in-memory Cache, Kafka, Validation, Actuator -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-webmvc</artifactId>
@@ -42,11 +42,11 @@
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-starter-data-redis</artifactId>
+			<artifactId>spring-boot-starter-cache</artifactId>
 		</dependency>
 		<dependency>
-			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-starter-cache</artifactId>
+			<groupId>com.github.ben-manes.caffeine</groupId>
+			<artifactId>caffeine</artifactId>
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -71,13 +71,6 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-h2console</artifactId>
 			<scope>runtime</scope>
-		</dependency>
-
-		<!-- Embedded Pure-Java Redis Server (Local POC only) -->
-		<dependency>
-			<groupId>com.github.fppt</groupId>
-			<artifactId>jedis-mock</artifactId>
-			<version>1.1.21</version>
 		</dependency>
 
 		<!-- Embedded KRaft Kafka Broker (Local POC only) -->

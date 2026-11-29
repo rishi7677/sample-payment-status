@@ -18,7 +18,12 @@ public class EmbeddedKafkaConfig {
     /** Creates the local KRaft broker and payment-status topic. */
     @Bean
     public EmbeddedKafkaKraftBroker embeddedKafkaBroker() {
-        return new EmbeddedKafkaKraftBroker(1, 3, KafkaTopics.PAYMENT_STATUS_EVENTS);
+        return new EmbeddedKafkaKraftBroker(
+                1,
+                3,
+                KafkaTopics.PAYMENT_COMMANDS,
+                KafkaTopics.PAYMENT_STATUS_EVENTS
+        );
     }
 
     /** Exposes the embedded broker address to Spring Kafka. */

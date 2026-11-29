@@ -6,6 +6,7 @@ import java.util.UUID;
 
 /** Immutable domain event published after a payment status changes. */
 public record PaymentStatusChangedEvent(
+        UUID eventId,
         UUID paymentId,
         String merchantOrderId,
         PaymentStatus previousStatus,
