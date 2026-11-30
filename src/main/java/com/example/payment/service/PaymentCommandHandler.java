@@ -6,6 +6,7 @@ import com.example.payment.domain.PaymentStatus;
 import com.example.payment.event.PaymentCommand;
 import com.example.payment.event.PaymentCommandRejectedEvent;
 import com.example.payment.event.PaymentDeletedEvent;
+import com.example.payment.event.OutboxMessageCreatedEvent;
 import com.example.payment.event.PaymentStatusChangedEvent;
 import com.example.payment.exception.InvalidStatusTransitionException;
 import com.example.payment.exception.PaymentNotFoundException;
@@ -141,6 +142,7 @@ public class PaymentCommandHandler {
                     event.getClass().getSimpleName(),
                     objectMapper.writeValueAsString(event)
             ));
+            eventPublisher.publishEvent(new OutboxMessageCreatedEvent());
         } catch (JacksonException ex) {
             throw new IllegalStateException("Could not serialize payment event for outbox", ex);
         }

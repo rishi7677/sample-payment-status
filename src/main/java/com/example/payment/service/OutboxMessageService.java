@@ -2,7 +2,7 @@ package com.example.payment.service;
 
 import com.example.payment.domain.OutboxMessage;
 import com.example.payment.repository.OutboxMessageRepository;
-import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,8 +17,8 @@ public class OutboxMessageService {
     }
 
     @Transactional(readOnly = true)
-    public List<OutboxMessage> findPending() {
-        return outboxRepository.findTop100ByPublishedAtIsNullOrderByCreatedAtAsc();
+    public Optional<OutboxMessage> findNextPending() {
+        return outboxRepository.findFirstByPublishedAtIsNullOrderByCreatedAtAsc();
     }
 
     @Transactional
