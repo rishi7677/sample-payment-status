@@ -21,8 +21,12 @@ public interface PaymentService {
     Page<PaymentResponse> listPayments(PaymentStatus status, Pageable pageable);
 
     /** Publishes a status-change command for asynchronous validation and persistence. */
-    CompletableFuture<UUID> updatePaymentStatus(UUID id, UpdatePaymentStatusRequest request);
+    CompletableFuture<UUID> updatePaymentStatus(
+            UUID id,
+            String idempotencyKey,
+            UpdatePaymentStatusRequest request
+    );
 
     /** Publishes a delete command for asynchronous processing. */
-    CompletableFuture<UUID> deletePayment(UUID id);
+    CompletableFuture<UUID> deletePayment(UUID id, String idempotencyKey);
 }

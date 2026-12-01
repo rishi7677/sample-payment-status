@@ -3,6 +3,7 @@ package com.example.payment.service;
 import com.example.payment.domain.OutboxMessage;
 import com.example.payment.domain.Payment;
 import com.example.payment.domain.PaymentStatus;
+import com.example.payment.domain.ProcessedPaymentCommand;
 import com.example.payment.event.PaymentCommand;
 import com.example.payment.event.PaymentCommandRejectedEvent;
 import com.example.payment.event.PaymentDeletedEvent;
@@ -12,6 +13,7 @@ import com.example.payment.exception.InvalidStatusTransitionException;
 import com.example.payment.exception.PaymentNotFoundException;
 import com.example.payment.repository.OutboxMessageRepository;
 import com.example.payment.repository.PaymentRepository;
+import com.example.payment.repository.ProcessedPaymentCommandRepository;
 import java.time.Instant;
 import java.util.UUID;
 import org.slf4j.Logger;
@@ -29,17 +31,20 @@ public class PaymentCommandHandler {
     private static final Logger log = LoggerFactory.getLogger(PaymentCommandHandler.class);
     private final PaymentRepository paymentRepository;
     private final OutboxMessageRepository outboxRepository;
+    private final ProcessedPaymentCommandRepository processedCommandRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final ObjectMapper objectMapper;
 
     public PaymentCommandHandler(
             PaymentRepository paymentRepository,
             OutboxMessageRepository outboxRepository,
+            ProcessedPaymentCommandRepository processedCommandRepository,
             ApplicationEventPublisher eventPublisher,
             ObjectMapper objectMapper
     ) {
         this.paymentRepository = paymentRepository;
         this.outboxRepository = outboxRepository;
+        this.processedCommandRepository = processedCommandRepository;
         this.eventPublisher = eventPublisher;
         this.objectMapper = objectMapper;
     }
@@ -47,6 +52,12 @@ public class PaymentCommandHandler {
     /** Validates and applies one command; writes are committed before event listeners run. */
     @Transactional
     public boolean handle(PaymentCommand command) {
+        if (processedCommandRepository.existsById(command.commandId())) {
+            log.info("Ignoring duplicate payment command id={}", command.commandId());
+            return false;
+        }
+        processedCommandRepository.save(new ProcessedPaymentCommand(command.commandId()));
+
         try {
             switch (command.type()) {
                 case CREATE -> createPayment(command);

@@ -30,20 +30,16 @@ public class PaymentController {
     /**
      * Queues a payment creation command for asynchronous processing.
      *
-     * @param idempotencyKey optional caller-provided key; a random key is generated when omitted
+     * @param idempotencyKey caller-provided key used to deduplicate retries
      * @param request validated payment details
      * @return HTTP 202 after Kafka acknowledges the command; the resource may not yet be readable
      */
     @PostMapping
     public CompletableFuture<ResponseEntity<PaymentAcceptedResponse>> createPayment(
-            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+            @RequestHeader("Idempotency-Key") String idempotencyKey,
             @Valid @RequestBody CreatePaymentRequest request
     ) {
-        String resolvedKey = (idempotencyKey != null && !idempotencyKey.isBlank())
-                ? idempotencyKey
-                : UUID.randomUUID().toString();
-
-        return paymentService.createPayment(resolvedKey, request)
+        return paymentService.createPayment(idempotencyKey, request)
                 .thenApply(paymentId -> accepted(paymentId, "Payment creation accepted for processing"));
     }
 
@@ -77,15 +73,17 @@ public class PaymentController {
      * Queues a provider or workflow status update for asynchronous processing.
      *
      * @param id payment identifier
+     * @param idempotencyKey caller-provided key used to deduplicate retries
      * @param request validated target status and optional provider details
      * @return HTTP 202 after Kafka acknowledges the command
      */
     @PatchMapping("/{id}/status")
     public CompletableFuture<ResponseEntity<PaymentAcceptedResponse>> updateStatus(
             @PathVariable UUID id,
+            @RequestHeader("Idempotency-Key") String idempotencyKey,
             @Valid @RequestBody UpdatePaymentStatusRequest request
     ) {
-        return paymentService.updatePaymentStatus(id, request)
+        return paymentService.updatePaymentStatus(id, idempotencyKey, request)
                 .thenApply(paymentId -> accepted(paymentId, "Payment status update accepted for processing"));
     }
 
@@ -93,11 +91,15 @@ public class PaymentController {
      * Deletes a payment.
      *
      * @param id payment identifier
+     * @param idempotencyKey caller-provided key used to deduplicate retries
      * @return HTTP 202 after Kafka acknowledges the delete command
      */
     @DeleteMapping("/{id}")
-    public CompletableFuture<ResponseEntity<PaymentAcceptedResponse>> deletePayment(@PathVariable UUID id) {
-        return paymentService.deletePayment(id)
+    public CompletableFuture<ResponseEntity<PaymentAcceptedResponse>> deletePayment(
+            @PathVariable UUID id,
+            @RequestHeader("Idempotency-Key") String idempotencyKey
+    ) {
+        return paymentService.deletePayment(id, idempotencyKey)
                 .thenApply(paymentId -> accepted(paymentId, "Payment deletion accepted for processing"));
     }
 
